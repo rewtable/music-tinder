@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Tinder</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Authentication Section -->
+        <div id="auth" class="auth-container">
+            <h1>Music Tinder</h1>
+            <div class="auth-tabs">
+                <button id="login-tab" class="active">Login</button>
+                <button id="register-tab">Register</button>
+            </div>
+            <form id="auth-form">
+                <input type="text" id="username" placeholder="Username" required>
+                <input type="email" id="email" placeholder="Email" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <button type="submit">Login</button>
+            </form>
+            <div id="auth-message"></div>
+        </div>
+
+        <!-- Main Application -->
+        <div id="main" class="hidden">
+            <header>
+                <h1>Music Tinder</h1>
+                <div>
+                    <button id="preferences-btn">My Preferences</button>
+                    <button id="logout-btn">Logout</button>
+                </div>
+            </header>
+
+            <div id="card-container">
+                <div id="track-card" class="track-card">
+                    <div class="album-cover">
+                        <img id="album-image" src="" alt="Album Cover">
+                    </div>
+                    <div class="track-info">
+                        <h2 id="track-name">Track Name</h2>
+                        <p id="artist-name">Artist Name</p>
+                    </div>
+                    <div class="controls">
+                        <button id="play-pause-btn">⏸️</button>
+                        <div class="volume-control">
+                            <span id="volume-level">🔊 50%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Preferences Modal -->
+        <div id="preferences-modal" class="modal hidden">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h2>My Preferences</h2>
+                <div id="preferences-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
