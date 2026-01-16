@@ -7,7 +7,7 @@ const axios = require('axios');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key'; // Use environment variable
+const JWT_SECRET = process.env.JWT_SECRET || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30'; // Use environment variable
 
 // Middleware
 app.use(cors());
@@ -39,8 +39,7 @@ db.serialize(() => {
 });
 
 // Jamendo API configuration
-const JAMENDO_CLIENT_ID = process.env.JAMENDO_CLIENT_ID || '749d3bd9';
-const JAMENDO_API_KEY = process.env.JAMENDO_API_KEY || 'df76b38149f14851b6a1b1d8bf0e0e5d';
+const JAMENDO_API_KEY = process.env.JAMENDO_API_KEY || '749d3bd9';
 
 // Middleware to verify JWT token
 const authenticateToken = (req, res, next) => {
@@ -104,7 +103,7 @@ app.post('/api/login', (req, res) => {
 // Get random tracks from Jamendo
 app.get('/api/tracks', authenticateToken, async (req, res) => {
   try {
-    const response = await axios.get(`https://api.jamendo.com/v3.0/tracks/?client_id=${JAMENDO_CLIENT_ID}&format=json&limit=10&include=musicinfo&audioformat=mp32`);
+    const response = await axios.get(`https://api.jamendo.com/v3.0/tracks/?client_id=${JAMENDO_API_KEY}&format=json&limit=10&include=musicinfo&audioformat=mp32`);
     res.json(response.data.results);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch tracks' });
