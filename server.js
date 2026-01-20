@@ -50,6 +50,49 @@ tracksDb.serialize(() => {
     full_url TEXT,
     duration INTEGER
   )`);
+
+  // Check if tracks table is empty and populate if needed
+  tracksDb.get('SELECT COUNT(*) as count FROM tracks', (err, row) => {
+    if (err) {
+      console.error('Error checking tracks table:', err);
+      return;
+    }
+    if (row.count === 0) {
+      console.log('Populating tracks database...');
+      const tracks = [
+        {
+          title: 'luther (Feat. SZA)',
+          artist: 'Kendrick Lamar',
+          cover_url: '/tracks/covers/Kendrick Lamar - luther (Feat. SZA).jpg',
+          preview_url: '/tracks/Kendrick Lamar - luther (Feat. SZA).mp3',
+          full_url: '/tracks/Kendrick Lamar - luther (Feat. SZA).mp3',
+          duration: 180
+        },
+        {
+          title: 'Endless Fashion (Feat. Nicki Minaj)',
+          artist: 'Lil Uzi Vert',
+          cover_url: '/tracks/covers/Lil Uzi Vert - Endless Fashion (Feat. Nicki Minaj).jpg',
+          preview_url: '/tracks/Lil Uzi Vert - Endless Fashion (Feat. Nicki Minaj).mp3',
+          full_url: '/tracks/Lil Uzi Vert - Endless Fashion (Feat. Nicki Minaj).mp3',
+          duration: 180
+        },
+        {
+          title: 'Sorry Bout That',
+          artist: 'Yeat',
+          cover_url: '/tracks/covers/Yeat - Sorry Bout That.jpg',
+          preview_url: '/tracks/Yeat - Sorry Bout That.mp3',
+          full_url: '/tracks/Yeat - Sorry Bout That.mp3',
+          duration: 180
+        }
+      ];
+
+      tracks.forEach(track => {
+        tracksDb.run(`INSERT INTO tracks (title, artist, cover_url, preview_url, full_url, duration) VALUES (?, ?, ?, ?, ?, ?)`,
+          [track.title, track.artist, track.cover_url, track.preview_url, track.full_url, track.duration]);
+      });
+      console.log('Tracks database populated successfully!');
+    }
+  });
 });
 
 
