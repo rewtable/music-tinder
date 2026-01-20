@@ -3,7 +3,7 @@ const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const cors = require('cors');
-const axios = require('axios');
+const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -16,6 +16,7 @@ app.use(express.static('public'));
 
 // Database setup
 const db = new sqlite3.Database('./music_tinder.db');
+const tracksDb = new sqlite3.Database('./tracks.db');
 
 // Initialize database tables
 db.serialize(() => {
@@ -33,13 +34,25 @@ db.serialize(() => {
     track_name TEXT,
     artist_name TEXT,
     album_image TEXT,
-    jamendo_url TEXT,
+    youtube_url TEXT,
     FOREIGN KEY (user_id) REFERENCES users (id)
   )`);
 });
 
-// Jamendo API configuration
-const JAMENDO_API_KEY = process.env.JAMENDO_API_KEY || '749d3bd9';
+// Initialize tracks database
+tracksDb.serialize(() => {
+  tracksDb.run(`CREATE TABLE IF NOT EXISTS tracks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT,
+    artist TEXT,
+    cover_url TEXT,
+    preview_url TEXT,
+    full_url TEXT,
+    duration INTEGER
+  )`);
+});
+
+
 
 // Middleware to verify JWT token
 const authenticateToken = (req, res, next) => {
@@ -100,23 +113,53 @@ app.post('/api/login', (req, res) => {
   });
 });
 
-// Get random tracks from Jamendo
-app.get('/api/tracks', authenticateToken, async (req, res) => {
-  try {
-    const response = await axios.get(`https://api.jamendo.com/v3.0/tracks/?client_id=${JAMENDO_API_KEY}&format=json&limit=10&include=musicinfo&audioformat=mp32`);
-    res.json(response.data.results);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch tracks' });
-  }
+// Get random tracks from tracks database
+app.get('/api/tracks', authenticateToken, (req, res) => {
+  const user_id = req.user.id;
+
+  // First get liked track_ids for the user
+  db.all('SELECT track_id FROM preferences WHERE user_id = ?', [user_id], (err, likedTracks) => {
+    if (err) {
+      console.error('Database error:', err);
+      return res.status(500).json({ error: 'Database error' });
+    }
+
+    const likedTrackIds = likedTracks.map(track => track.track_id);
+    let query = 'SELECT * FROM tracks ORDER BY RANDOM() LIMIT 10';
+    let params = [];
+
+    if (likedTrackIds.length > 0) {
+      query = `SELECT * FROM tracks WHERE id NOT IN (${likedTrackIds.map(() => '?').join(',')}) ORDER BY RANDOM() LIMIT 10`;
+      params = likedTrackIds;
+    }
+
+    tracksDb.all(query, params, (err, rows) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ error: 'Database error' });
+      }
+
+      res.json(rows.map(row => ({
+        id: row.id,
+        name: row.title,
+        artist_name: row.artist,
+        image: row.cover_url,
+        audio: row.preview_url,
+        shareurl: row.full_url,
+        duration: row.duration
+      })));
+    });
+  });
 });
 
 // Add track to preferences
 app.post('/api/preferences', authenticateToken, (req, res) => {
-  const { track_id, track_name, artist_name, album_image, jamendo_url } = req.body;
+  const { track_id, track_name, artist_name, album_image } = req.body;
   const user_id = req.user.id;
+  const youtube_url = `https://www.youtube.com/results?search_query=${encodeURIComponent(track_name + ' ' + artist_name)}`;
 
-  db.run('INSERT INTO preferences (user_id, track_id, track_name, artist_name, album_image, jamendo_url) VALUES (?, ?, ?, ?, ?, ?)',
-    [user_id, track_id, track_name, artist_name, album_image, jamendo_url], function(err) {
+  db.run('INSERT INTO preferences (user_id, track_id, track_name, artist_name, album_image, youtube_url) VALUES (?, ?, ?, ?, ?, ?)',
+    [user_id, track_id, track_name, artist_name, album_image, youtube_url], function(err) {
       if (err) return res.status(500).json({ error: 'Failed to save preference' });
       res.status(201).json({ message: 'Preference saved' });
     });

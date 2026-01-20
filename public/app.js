@@ -160,30 +160,34 @@ class MusicTinder {
 
         document.getElementById('track-name').textContent = this.currentTrack.name;
         document.getElementById('artist-name').textContent = this.currentTrack.artist_name;
-        document.getElementById('album-image').src = this.currentTrack.album_image || 'https://via.placeholder.com/200x200?text=No+Image';
+        document.getElementById('album-image').src = this.currentTrack.image || 'https://via.placeholder.com/200x200?text=No+Image';
 
         this.audio.src = this.currentTrack.audio;
         this.audio.volume = this.volume;
-        this.audio.currentTime = 0;
-        this.audio.play();
-        this.isPlaying = true;
-        this.updatePlayPauseButton();
+        this.audio.loop = true; // Loop the 30-second snippet
+        this.audio.addEventListener('loadedmetadata', () => {
+            const startTime = this.currentTrack.duration ? Math.max(0, this.currentTrack.duration - 30) : 0;
+            this.audio.currentTime = startTime;
+            this.audio.play();
+            this.isPlaying = true;
+            this.updatePlayPauseButton();
+        });
 
-        // Auto-advance after 30 seconds
-        setTimeout(() => {
-            if (this.isPlaying) {
-                this.showNextTrack();
-            }
+        // Auto-advance after 30 seconds regardless of user action
+        this.autoAdvanceTimeout = setTimeout(() => {
+            this.showNextTrack();
         }, 30000);
     }
 
     likeTrack() {
+        clearTimeout(this.autoAdvanceTimeout);
         this.savePreference();
         this.animateCard('right');
         setTimeout(() => this.showNextTrack(), 300);
     }
 
     dislikeTrack() {
+        clearTimeout(this.autoAdvanceTimeout);
         this.animateCard('left');
         setTimeout(() => this.showNextTrack(), 300);
     }
@@ -198,12 +202,11 @@ class MusicTinder {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${this.token}`
                 },
-                body: JSON.stringify({
+        body: JSON.stringify({
                     track_id: this.currentTrack.id,
                     track_name: this.currentTrack.name,
                     artist_name: this.currentTrack.artist_name,
-                    album_image: this.currentTrack.album_image,
-                    jamendo_url: this.currentTrack.shareurl
+                    album_image: this.currentTrack.image
                 })
             });
         } catch (error) {
@@ -267,7 +270,7 @@ class MusicTinder {
                         <div>
                             <strong>${pref.track_name}</strong> by ${pref.artist_name}
                             <br>
-                            <a href="${pref.jamendo_url}" target="_blank">Listen on Jamendo</a>
+                            <a href="${pref.hitmotop_url}" target="_blank">Listen on Hitmotop</a>
                         </div>
                         <button onclick="app.removePreference(${pref.id})">Remove</button>
                     </div>
