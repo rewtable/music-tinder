@@ -10,10 +10,10 @@ const TelegramBot = require('node-telegram-bot-api');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
+const JWT_SECRET = process.env.JWT_SECRET;
 const JAMENDO_CLIENT_ID = process.env.JAMENDO_CLIENT_ID;
 const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
-const WEBAPP_URL = process.env.WEBAPP_URL || 'http://localhost:3000';
+const WEBAPP_URL = process.env.WEBAPP_URL;
 
 if (!TELEGRAM_TOKEN) {
     console.error('ОШИБКА: TELEGRAM_TOKEN не задан в .env файле!');
