@@ -228,8 +228,9 @@ body {
     text-align: center;
 }
 
-/* Настройка заголовка для Telegram: скрываем его, так как он есть в системной панели */
-body.tg-app .main-header {
+/* Настройка заголовка для Telegram: скрываем его везде, так как он есть в системной панели */
+body.tg-app .main-header,
+body.tg-app .auth-container h1 {
     display: none;
 }
 

@@ -40,7 +40,10 @@ class MusicTinder {
         this.sheet = document.getElementById('bottom-sheet');
         this.overlay = document.getElementById('sheet-overlay');
         
-        if (window.Telegram && window.Telegram.WebApp) {
+        // Определяем, являемся ли мы пользователем Telegram
+        this.isTelegramUser = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.platform !== 'unknown';
+
+        if (this.isTelegramUser) {
             document.body.classList.add('tg-app');
             window.Telegram.WebApp.ready();
             window.Telegram.WebApp.expand();
@@ -57,7 +60,7 @@ class MusicTinder {
         this.setupGestures();
         this.setupBottomSheet();
 
-        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe.user) {
+        if (this.isTelegramUser && window.Telegram.WebApp.initDataUnsafe.user) {
             const tgUser = window.Telegram.WebApp.initDataUnsafe.user;
             await this.loginViaTelegram(tgUser);
         } else {
