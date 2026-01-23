@@ -3,126 +3,226 @@ class MusicTinder {
         this.token = localStorage.getItem('token');
         this.currentTrack = null;
         this.audio = new Audio();
-        this.volume = 0.5;
+        this.audio.preload = 'auto';
+        this.audio.loop = true;
+        
+        this.nextAudio = new Audio();
+        this.nextAudio.preload = 'auto';
+
+        this.startTime = 0;
+        
+        const timeLimitCheck = (player) => {
+            if (player.currentTime >= this.startTime + 30) {
+                player.currentTime = this.startTime;
+            }
+        };
+        this.audio.addEventListener('timeupdate', () => timeLimitCheck(this.audio));
+        this.nextAudio.addEventListener('timeupdate', () => timeLimitCheck(this.nextAudio));
+        
         this.isPlaying = false;
         this.tracks = [];
         this.currentTrackIndex = 0;
+        this.hasUserGesture = false;
+        
+        this.card = null;
+        this.isDragging = false;
+        this.startX = 0;
+        this.currentX = 0;
+        this.SWIPE_THRESHOLD = 225;
 
         this.init();
     }
 
-    init() {
-        if (this.token) {
-            this.showMain();
-            this.loadTracks();
-        } else {
-            this.showAuth();
+    async init() {
+        this.card = document.getElementById('track-card');
+        this.cardOverlay = document.getElementById('track-card')?.querySelector('.card-overlay') || document.getElementById('card-overlay');
+        this.sheet = document.getElementById('bottom-sheet');
+        this.overlay = document.getElementById('sheet-overlay');
+        
+        if (window.Telegram && window.Telegram.WebApp) {
+            window.Telegram.WebApp.ready();
+            window.Telegram.WebApp.expand();
         }
 
         this.setupEventListeners();
         this.setupGestures();
+        this.setupBottomSheet();
+
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe.user) {
+            const tgUser = window.Telegram.WebApp.initDataUnsafe.user;
+            await this.loginViaTelegram(tgUser);
+        } else {
+            if (this.token) this.showWelcomeScreen();
+            else this.showAuth();
+        }
+    }
+
+    async loginViaTelegram(tgUser) {
+        try {
+            const res = await fetch('/api/auth/telegram', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    telegram_id: tgUser.id,
+                    username: tgUser.username,
+                    first_name: tgUser.first_name
+                })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                this.token = data.token;
+                localStorage.setItem('token', this.token);
+                this.showWelcomeScreen();
+            } else {
+                console.error('TG Auth error:', data.error);
+                this.showAuth();
+            }
+        } catch (e) {
+            console.error('TG Auth network error');
+            this.showAuth();
+        }
+    }
+
+    setupBottomSheet() {
+        const hammer = new window.Hammer(this.sheet);
+        hammer.get('pan').set({ direction: window.Hammer.DIRECTION_VERTICAL });
+        hammer.on('panup', () => this.openBottomSheet());
+        hammer.on('pandown', () => this.closeBottomSheet());
+        document.querySelector('.sheet-handle').onclick = () => this.toggleBottomSheet();
+        this.overlay.onclick = () => this.closeBottomSheet();
+    }
+
+    toggleBottomSheet() {
+        if (this.sheet.classList.contains('open')) this.closeBottomSheet();
+        else this.openBottomSheet();
+    }
+
+    openBottomSheet() {
+        this.sheet.classList.add('open');
+        this.overlay.classList.remove('hidden');
+    }
+
+    closeBottomSheet() {
+        this.sheet.classList.remove('open');
+        this.overlay.classList.add('hidden');
     }
 
     setupEventListeners() {
-        // Auth tabs
         document.getElementById('login-tab').addEventListener('click', () => this.switchAuthTab('login'));
         document.getElementById('register-tab').addEventListener('click', () => this.switchAuthTab('register'));
-
-        // Auth form
         document.getElementById('auth-form').addEventListener('submit', (e) => this.handleAuth(e));
-
-        // Main buttons
         document.getElementById('logout-btn').addEventListener('click', () => this.logout());
         document.getElementById('preferences-btn').addEventListener('click', () => this.showPreferences());
-
-        // Preferences modal
         document.querySelector('.close').addEventListener('click', () => this.hidePreferences());
-
-        // Play/pause button
         document.getElementById('play-pause-btn').addEventListener('click', () => this.togglePlayPause());
-    }
-
-    setupGestures() {
-        const card = document.getElementById('track-card');
-        const hammer = new Hammer(card);
-
-        // Swipe gestures
-        hammer.on('swipeleft', () => this.dislikeTrack());
-        hammer.on('swiperight', () => this.likeTrack());
-        hammer.on('swipeup', () => this.increaseVolume());
-        hammer.on('swipedown', () => this.decreaseVolume());
-
-        // Double tap
-        hammer.on('doubletap', () => this.togglePlayPause());
+        document.getElementById('start-btn').addEventListener('click', () => {
+            this.hasUserGesture = true;
+            this.hideWelcomeScreen();
+            this.showMain();
+            this.loadTracks();
+        });
     }
 
     switchAuthTab(tab) {
-        const loginTab = document.getElementById('login-tab');
-        const registerTab = document.getElementById('register-tab');
+        const isLogin = tab === 'login';
+        document.getElementById('login-tab').classList.toggle('active', isLogin);
+        document.getElementById('register-tab').classList.toggle('active', !isLogin);
+        const slider = document.getElementById('tab-slider');
+        if (slider) slider.style.transform = isLogin ? 'translateX(0)' : 'translateX(100%)';
         const emailInput = document.getElementById('email');
-        const submitBtn = document.querySelector('#auth-form button');
+        emailInput.style.display = isLogin ? 'none' : 'block';
+        emailInput.required = !isLogin;
+        document.querySelector('#auth-form button').textContent = isLogin ? 'Войти' : 'Создать аккаунт';
+        const msg = document.getElementById('auth-message');
+        if (msg) msg.classList.add('hidden');
+    }
 
-        if (tab === 'login') {
-            loginTab.classList.add('active');
-            registerTab.classList.remove('active');
-            emailInput.style.display = 'block';
-            submitBtn.textContent = 'Login';
-        } else {
-            registerTab.classList.add('active');
-            loginTab.classList.remove('active');
-            emailInput.style.display = 'block';
-            submitBtn.textContent = 'Register';
+    showAuthError(text) {
+        const msg = document.getElementById('auth-message');
+        if (msg) {
+            msg.textContent = text;
+            msg.classList.remove('hidden');
         }
+    }
+
+    setupGestures() {
+        const hammer = new window.Hammer(this.card);
+        hammer.get('pan').set({ direction: window.Hammer.DIRECTION_HORIZONTAL, threshold: 10 });
+        hammer.on('panstart', () => {
+            this.isDragging = true;
+            this.card.style.transition = 'none';
+        });
+        hammer.on('panmove', (e) => {
+            if (!this.isDragging) return;
+            this.currentX = e.deltaX;
+            const rotation = this.currentX / 20;
+            this.card.style.transform = `translateX(${this.currentX}px) rotate(${rotation}deg)`;
+            const opacity = Math.min(Math.abs(this.currentX) / 150, 0.6);
+            if (this.currentX > 0) this.cardOverlay.style.backgroundColor = 'rgba(0, 210, 255, 0.4)';
+            else this.cardOverlay.style.backgroundColor = 'rgba(255, 71, 87, 0.4)';
+            this.cardOverlay.style.opacity = opacity;
+        });
+        hammer.on('panend', () => {
+            this.isDragging = false;
+            if (Math.abs(this.currentX) > this.SWIPE_THRESHOLD) {
+                const direction = this.currentX > 0 ? 1 : -1;
+                this.card.style.transition = 'transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease';
+                this.card.style.transform = `translateX(${direction * 1000}px) rotate(${direction * 45}deg)`;
+                this.card.style.opacity = '0';
+                if (direction > 0) this.likeTrack();
+                else this.dislikeTrack();
+            } else {
+                this.card.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                this.card.style.transform = 'translateX(0) rotate(0)';
+                this.cardOverlay.style.opacity = 0;
+            }
+            this.currentX = 0;
+        });
     }
 
     async handleAuth(e) {
         e.preventDefault();
-
         const username = document.getElementById('username').value;
         const email = document.getElementById('email').value;
         const password = document.getElementById('password').value;
         const isLogin = document.getElementById('login-tab').classList.contains('active');
-
+        if (!isLogin) {
+            if (password.length < 8) return this.showAuthError('Пароль должен содержать минимум 8 символов');
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            if (!emailRegex.test(email)) return this.showAuthError('Введите корректный email (например: example@mail.ru)');
+        }
         const endpoint = isLogin ? '/api/login' : '/api/register';
-        const body = isLogin ? { username: username || email, password } : { username, email, password };
-
+        const body = isLogin ? { username, password } : { username, email, password };
         try {
-            const response = await fetch(endpoint, {
+            const res = await fetch(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
             });
-
-            const data = await response.json();
-
-            if (response.ok) {
+            const data = await res.json();
+            if (res.ok) {
                 this.token = data.token;
                 localStorage.setItem('token', this.token);
-                this.showMain();
-                this.loadTracks();
-            } else {
-                this.showAuthMessage(data.error);
-            }
-        } catch (error) {
-            this.showAuthMessage('Network error');
-        }
-    }
-
-    showAuthMessage(message) {
-        const messageEl = document.getElementById('auth-message');
-        messageEl.textContent = message;
-        setTimeout(() => messageEl.textContent = '', 3000);
+                this.showWelcomeScreen();
+            } else this.showAuthError(data.error);
+        } catch (err) { this.showAuthError('Ошибка сети'); }
     }
 
     showAuth() {
         document.getElementById('auth').classList.remove('hidden');
+        document.getElementById('welcome-screen').classList.add('hidden');
         document.getElementById('main').classList.add('hidden');
+        this.switchAuthTab('login');
     }
 
-    showMain() {
+    showWelcomeScreen() {
         document.getElementById('auth').classList.add('hidden');
-        document.getElementById('main').classList.remove('hidden');
+        document.getElementById('main').classList.add('hidden');
+        document.getElementById('welcome-screen').classList.remove('hidden');
     }
+
+    hideWelcomeScreen() { document.getElementById('welcome-screen').classList.add('hidden'); }
+    showMain() { document.getElementById('main').classList.remove('hidden'); }
 
     logout() {
         this.token = null;
@@ -131,174 +231,190 @@ class MusicTinder {
         this.showAuth();
     }
 
-    async loadTracks() {
+    async loadTracks(forceAll = false) {
         try {
-            const response = await fetch('/api/tracks', {
-                headers: { 'Authorization': `Bearer ${this.token}` }
-            });
-
-            if (response.ok) {
-                this.tracks = await response.json();
+            const url = forceAll ? '/api/tracks?all=true' : '/api/tracks';
+            const res = await fetch(url, { headers: { 'Authorization': `Bearer ${this.token}` } });
+            const data = await res.json();
+            if (res.ok) {
+                this.tracks = data.results;
+                this.currentTrackIndex = 0;
                 this.showNextTrack();
-            } else if (response.status === 401) {
-                this.logout();
+                this.preloadAssets(0, 10);
             }
-        } catch (error) {
-            console.error('Failed to load tracks:', error);
+        } catch (err) { console.error(err); }
+    }
+
+    preloadAssets(startIndex, count) {
+        for (let i = startIndex; i < startIndex + count && i < this.tracks.length; i++) {
+            const img = new Image();
+            img.src = this.tracks[i].image;
         }
     }
 
     showNextTrack() {
-        if (this.currentTrackIndex >= this.tracks.length) {
-            this.currentTrackIndex = 0;
-            this.loadTracks();
+        this.card.style.transition = 'none';
+        this.card.style.transform = 'translateY(-50px) scale(0.9)';
+        this.card.style.opacity = '0';
+
+        if (!this.tracks.length || this.currentTrackIndex >= this.tracks.length) {
+            this.card.innerHTML = `
+                <div id="offline-message" class="track-card-content" style="display: flex; flex-direction: column; align-items: center;">
+                    <div class="album-cover" style="background: rgba(255,255,255,0.03); display: flex; justify-content: center; align-items: center;">
+                        <svg viewBox="0 0 24 24" style="width: 80px; height: 80px; fill: #ffffff; opacity: 0.8;">
+                            <path d="M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2h-12zM16 16.5V20H8v-3.5l4-4 4 4zM12 11.5l-4-4V4h8v3.5l-4 4z"/>
+                        </svg>
+                    </div>
+                    <div class="track-info">
+                        <h2 style="color: #ffffff; font-weight: 800; font-size: 1.6em; margin-bottom: 8px;">Проект в разработке</h2>
+                        <p style="color: #94a3b8; font-size: 0.95em; font-weight: 500; line-height: 1.5;">Треки в офлайн-режиме закончились.<br>Но вы можете прослушать их снова!</p>
+                    </div>
+                    <div class="controls" style="margin-top: 25px;">
+                        <button id="reload-offline-btn" style="width: 70px; height: 70px; background: #ffffff; color: #0f172a; border: none; border-radius: 24px; cursor: pointer; display: flex; justify-content: center; align-items: center; margin: 0 auto; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); transition: all 0.3s cubic-bezier(0.32, 0.72, 0, 1);">
+                            <svg viewBox="0 0 24 24" style="width: 30px; height: 30px; fill: currentColor;"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.07 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+            const reloadBtn = document.getElementById('reload-offline-btn');
+            if (reloadBtn) {
+                reloadBtn.onmouseenter = (e) => e.target.style.transform = 'scale(1.1) rotate(-3deg)';
+                reloadBtn.onmouseleave = (e) => e.target.style.transform = 'scale(1) rotate(0)';
+                reloadBtn.onclick = (e) => { e.stopPropagation(); this.loadTracks(true); };
+            }
+            this.audio.pause();
+            setTimeout(() => {
+                this.card.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease';
+                this.card.style.transform = 'translateY(0) scale(1)';
+                this.card.style.opacity = '1';
+            }, 50);
             return;
         }
 
-        this.currentTrack = this.tracks[this.currentTrackIndex];
-        this.currentTrackIndex++;
-
+        if (document.getElementById('offline-message')) {
+            this.card.innerHTML = `
+                <div id="card-overlay" class="card-overlay"></div>
+                <div class="album-cover"><img id="album-image" src="" alt="Album Cover"></div>
+                <div class="track-info"><h2 id="track-name">Track Name</h2><p id="artist-name">Artist Name</p></div>
+                <div class="controls"><button id="play-pause-btn"><svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></button></div>
+            `;
+            this.cardOverlay = document.getElementById('card-overlay');
+            document.getElementById('play-pause-btn').onclick = () => this.togglePlayPause();
+        }
+        
+        if (this.cardOverlay) {
+            this.cardOverlay.style.opacity = 0;
+            this.cardOverlay.style.backgroundColor = 'transparent';
+        }
+        this.card.style.boxShadow = '0 25px 50px -12px rgba(0, 0, 0, 0.5)';
+        this.currentTrack = this.tracks[this.currentTrackIndex++];
         document.getElementById('track-name').textContent = this.currentTrack.name;
         document.getElementById('artist-name').textContent = this.currentTrack.artist_name;
-        document.getElementById('album-image').src = this.currentTrack.image || 'https://via.placeholder.com/200x200?text=No+Image';
+        document.getElementById('album-image').src = this.currentTrack.image;
 
-        this.audio.src = this.currentTrack.audio;
-        this.audio.volume = this.volume;
-        this.audio.loop = true; // Loop the 30-second snippet
-        this.audio.addEventListener('loadedmetadata', () => {
-            const startTime = this.currentTrack.duration ? Math.max(0, this.currentTrack.duration - 30) : 0;
-            this.audio.currentTime = startTime;
-            this.audio.play();
-            this.isPlaying = true;
-            this.updatePlayPauseButton();
-        });
-
-        // Auto-advance after 30 seconds regardless of user action
-        this.autoAdvanceTimeout = setTimeout(() => {
-            this.showNextTrack();
-        }, 30000);
-    }
-
-    likeTrack() {
-        clearTimeout(this.autoAdvanceTimeout);
-        this.savePreference();
-        this.animateCard('right');
-        setTimeout(() => this.showNextTrack(), 300);
-    }
-
-    dislikeTrack() {
-        clearTimeout(this.autoAdvanceTimeout);
-        this.animateCard('left');
-        setTimeout(() => this.showNextTrack(), 300);
-    }
-
-    async savePreference() {
-        if (!this.currentTrack) return;
-
-        try {
-            await fetch('/api/preferences', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.token}`
-                },
-        body: JSON.stringify({
-                    track_id: this.currentTrack.id,
-                    track_name: this.currentTrack.name,
-                    artist_name: this.currentTrack.artist_name,
-                    album_image: this.currentTrack.image
-                })
-            });
-        } catch (error) {
-            console.error('Failed to save preference:', error);
-        }
-    }
-
-    animateCard(direction) {
-        const card = document.getElementById('track-card');
-        card.classList.add(direction === 'left' ? 'swipe-left' : 'swipe-right');
         setTimeout(() => {
-            card.classList.remove('swipe-left', 'swipe-right');
-        }, 300);
+            this.card.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease';
+            this.card.style.transform = 'translateY(0) scale(1)';
+            this.card.style.opacity = '1';
+        }, 50);
+
+        this.audio.pause();
+        if (this.nextAudio.src === this.currentTrack.audio && this.nextAudio.readyState >= 2) {
+            const oldAudio = this.audio;
+            this.audio = this.nextAudio;
+            this.nextAudio = oldAudio;
+            this.audio.loop = true;
+            this.startTime = this.audio.duration > 40 ? 30 : 0;
+            if (this.hasUserGesture) {
+                this.audio.play().catch(e => console.warn(e));
+                this.isPlaying = true;
+                this.updatePlayPauseButton();
+            }
+        } else {
+            this.audio.src = this.currentTrack.audio;
+            const onLoaded = () => {
+                this.startTime = this.audio.duration > 40 ? 30 : 0;
+                this.audio.currentTime = this.startTime;
+                if (this.hasUserGesture) {
+                    this.audio.play().catch(e => console.warn(e));
+                    this.isPlaying = true;
+                    this.updatePlayPauseButton();
+                }
+                this.audio.removeEventListener('loadedmetadata', onLoaded);
+            };
+            this.audio.addEventListener('loadedmetadata', onLoaded);
+        }
+        this.prepareNextBatch();
     }
 
-    increaseVolume() {
-        this.volume = Math.min(1, this.volume + 0.1);
-        this.audio.volume = this.volume;
-        this.updateVolumeDisplay();
+    prepareNextBatch() {
+        if (this.currentTrackIndex < this.tracks.length) {
+            this.nextAudio.src = this.tracks[this.currentTrackIndex].audio;
+            this.nextAudio.load();
+        }
+        this.preloadAssets(this.currentTrackIndex, 10);
     }
 
-    decreaseVolume() {
-        this.volume = Math.max(0, this.volume - 0.1);
-        this.audio.volume = this.volume;
-        this.updateVolumeDisplay();
-    }
+    likeTrack() { this.savePreference('/api/preferences'); this.showNextTrack(); }
+    dislikeTrack() { this.savePreference('/api/dislike'); this.showNextTrack(); }
 
-    updateVolumeDisplay() {
-        const volumePercent = Math.round(this.volume * 100);
-        document.getElementById('volume-level').textContent = `🔊 ${volumePercent}%`;
+    async savePreference(url) {
+        if (!this.currentTrack) return;
+        await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${this.token}` },
+            body: JSON.stringify({
+                track_id: this.currentTrack.id,
+                track_name: this.currentTrack.name,
+                artist_name: this.currentTrack.artist_name,
+                album_image: this.currentTrack.image,
+                shareurl: this.currentTrack.shareurl
+            })
+        });
     }
 
     togglePlayPause() {
-        if (this.isPlaying) {
-            this.audio.pause();
-        } else {
-            this.audio.play();
-        }
+        if (this.isPlaying) this.audio.pause();
+        else { this.hasUserGesture = true; this.audio.play().catch(e => console.error(e)); }
         this.isPlaying = !this.isPlaying;
         this.updatePlayPauseButton();
     }
 
     updatePlayPauseButton() {
         const btn = document.getElementById('play-pause-btn');
-        btn.textContent = this.isPlaying ? '⏸️' : '▶️';
+        if (this.isPlaying) btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+        else btn.innerHTML = `<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
     }
 
     async showPreferences() {
-        const modal = document.getElementById('preferences-modal');
-        const list = document.getElementById('preferences-list');
-
         try {
-            const response = await fetch('/api/preferences', {
-                headers: { 'Authorization': `Bearer ${this.token}` }
-            });
-
-            if (response.ok) {
-                const preferences = await response.json();
-                list.innerHTML = preferences.map(pref => `
-                    <div class="preference-item">
-                        <div>
-                            <strong>${pref.track_name}</strong> by ${pref.artist_name}
-                            <br>
-                            <a href="${pref.hitmotop_url}" target="_blank">Listen on Hitmotop</a>
+            const res = await fetch('/api/preferences', { headers: { 'Authorization': `Bearer ${this.token}` } });
+            if (res.ok) {
+                const data = await res.json();
+                const list = document.getElementById('preferences-list');
+                if (data.length === 0) list.innerHTML = '<p style="text-align: center; padding: 20px;">Список пуст</p>';
+                else {
+                    list.innerHTML = data.map(p => `
+                        <div class="preference-item">
+                            <div style="flex: 1;">
+                                <strong>${p.track_name || 'Unknown Track'}</strong> by ${p.artist_name || 'Unknown Artist'}
+                                <br><a href="${p.shareurl || p.youtube_url || '#'}" target="_blank" rel="noopener noreferrer">Слушать в ВК</a>
+                            </div>
+                            <button onclick="app.removePreference(${p.id})">Удалить</button>
                         </div>
-                        <button onclick="app.removePreference(${pref.id})">Remove</button>
-                    </div>
-                `).join('');
+                    `).join('');
+                }
+                document.getElementById('preferences-modal').classList.remove('hidden');
             }
-        } catch (error) {
-            console.error('Failed to load preferences:', error);
-        }
-
-        modal.classList.remove('hidden');
+        } catch (err) { console.error(err); }
     }
 
-    hidePreferences() {
-        document.getElementById('preferences-modal').classList.add('hidden');
-    }
+    hidePreferences() { document.getElementById('preferences-modal').classList.add('hidden'); }
 
     async removePreference(id) {
-        try {
-            await fetch(`/api/preferences/${id}`, {
-                method: 'DELETE',
-                headers: { 'Authorization': `Bearer ${this.token}` }
-            });
-            this.showPreferences(); // Refresh the list
-        } catch (error) {
-            console.error('Failed to remove preference:', error);
-        }
+        await fetch(`/api/preferences/${id}`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${this.token}` } });
+        this.showPreferences();
     }
 }
 
-// Initialize the app
 const app = new MusicTinder();

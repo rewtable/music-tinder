@@ -3,39 +3,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
     <title>Music Tinder</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="app">
-        <!-- Authentication Section -->
         <div id="auth" class="auth-container">
             <h1>Music Tinder</h1>
             <div class="auth-tabs">
-                <button id="login-tab" class="active">Login</button>
-                <button id="register-tab">Register</button>
+                <div id="tab-slider" class="tab-slider"></div>
+                <button id="login-tab" class="active">Вход</button>
+                <button id="register-tab">Регистрация</button>
             </div>
             <form id="auth-form">
-                <input type="text" id="username" placeholder="Username" required>
-                <input type="email" id="email" placeholder="Email" required>
-                <input type="password" id="password" placeholder="Password" required>
-                <button type="submit">Login</button>
+                <input type="text" id="username" placeholder="Имя пользователя" required>
+                <input type="email" id="email" placeholder="Электронная почта" required>
+                <input type="password" id="password" placeholder="Пароль" required minlength="8">
+                <button type="submit">Войти</button>
             </form>
-            <div id="auth-message"></div>
+            <div id="auth-message" class="auth-message hidden"></div>
         </div>
 
-        <!-- Main Application -->
-        <div id="main" class="hidden">
-            <header>
-                <h1>Music Tinder</h1>
-                <div>
-                    <button id="preferences-btn">My Preferences</button>
-                    <button id="logout-btn">Logout</button>
+        <div id="welcome-screen" class="hidden">
+            <div class="start-screen-container">
+                <p class="start-screen-text">Познакомься с музыкой!</p>
+                <div id="start-btn" class="start-screen-btn">
+                    <div class="play-icon"></div>
                 </div>
+            </div>
+        </div>
+
+        <div id="main" class="hidden">
+            <header class="main-header">
+                <h1 class="logo-text">Music Tinder</h1>
             </header>
 
             <div id="card-container">
                 <div id="track-card" class="track-card">
+                    <div id="card-overlay" class="card-overlay"></div>
                     <div class="album-cover">
                         <img id="album-image" src="" alt="Album Cover">
                     </div>
@@ -44,20 +51,33 @@
                         <p id="artist-name">Artist Name</p>
                     </div>
                     <div class="controls">
-                        <button id="play-pause-btn">⏸️</button>
-                        <div class="volume-control">
-                            <span id="volume-level">🔊 50%</span>
-                        </div>
+                        <button id="play-pause-btn">
+                            <svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        </button>
                     </div>
                 </div>
             </div>
+ 
+            <div id="bottom-sheet" class="bottom-sheet">
+                <div class="sheet-handle"></div>
+                <div class="sheet-content">
+                    <button id="preferences-btn" class="sheet-btn">
+                        <svg class="btn-icon-svg" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                        <span>Мне нравится</span>
+                    </button>
+                    <button id="logout-btn" class="sheet-btn logout">
+                        <svg class="btn-icon-svg" viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z"/></svg>
+                        <span>Выйти</span>
+                    </button>
+                </div>
+            </div>
+            <div id="sheet-overlay" class="sheet-overlay hidden"></div>
         </div>
 
-        <!-- Preferences Modal -->
         <div id="preferences-modal" class="modal hidden">
             <div class="modal-content">
                 <span class="close">&times;</span>
-                <h2>My Preferences</h2>
+                <h2>Мне нравится</h2>
                 <div id="preferences-list"></div>
             </div>
         </div>
