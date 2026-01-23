@@ -24,7 +24,6 @@ body {
     overflow: hidden;
 }
 
-/* Auth Section */
 .auth-container {
     padding: 60px 30px;
     text-align: center;
@@ -206,7 +205,6 @@ body {
     margin-left: 12px;
 }
 
-/* Main App Header */
 .main-header {
     padding: 40px 20px 20px;
     text-align: center;
