@@ -64,9 +64,41 @@ class MusicTinder {
             const tgUser = window.Telegram.WebApp.initDataUnsafe.user;
             await this.loginViaTelegram(tgUser);
         } else {
-            if (this.token) this.showWelcomeScreen();
+            if (this.token) {
+                this.loadState();
+                this.showWelcomeScreen();
+            }
             else this.showAuth();
         }
+    }
+
+    saveState() {
+        if (!this.token) return;
+        const state = {
+            tracks: this.tracks,
+            currentTrackIndex: this.currentTrackIndex,
+            timestamp: Date.now()
+        };
+        localStorage.setItem(`music_tinder_state_${this.token}`, JSON.stringify(state));
+    }
+
+    loadState() {
+        if (!this.token) return;
+        const saved = localStorage.getItem(`music_tinder_state_${this.token}`);
+        if (saved) {
+            try {
+                const state = JSON.parse(saved);
+                // Если состояние старше 24 часов, не загружаем его
+                if (Date.now() - state.timestamp < 24 * 60 * 60 * 1000) {
+                    this.tracks = state.tracks;
+                    this.currentTrackIndex = state.currentTrackIndex;
+                    return true;
+                }
+            } catch (e) {
+                console.error('Error loading state');
+            }
+        }
+        return false;
     }
 
     async loginViaTelegram(tgUser) {
@@ -255,8 +287,12 @@ class MusicTinder {
     showMain() { document.getElementById('main').classList.remove('hidden'); }
 
     logout() {
+        const oldToken = this.token;
         this.token = null;
         localStorage.removeItem('token');
+        if (oldToken) {
+            localStorage.removeItem(`music_tinder_state_${oldToken}`);
+        }
         
         // Полная остановка всей музыки
         this.audio.pause();
@@ -275,12 +311,19 @@ class MusicTinder {
 
     async loadTracks(forceAll = false) {
         try {
+            if (!forceAll && this.tracks.length > 0 && this.currentTrackIndex < this.tracks.length) {
+                this.showNextTrack();
+                this.preloadAssets(this.currentTrackIndex, 10);
+                return;
+            }
+
             const url = forceAll ? '/api/tracks?all=true' : '/api/tracks';
             const res = await fetch(url, { headers: { 'Authorization': `Bearer ${this.token}` } });
             const data = await res.json();
             if (res.ok) {
                 this.tracks = data.results;
                 this.currentTrackIndex = 0;
+                this.saveState();
                 this.showNextTrack();
                 this.preloadAssets(0, 10);
             }
@@ -350,6 +393,7 @@ class MusicTinder {
         }
         this.card.style.boxShadow = '0 25px 50px -12px rgba(0, 0, 0, 0.5)';
         this.currentTrack = this.tracks[this.currentTrackIndex++];
+        this.saveState();
         
         const decodeHTMLEntities = (text) => {
             const textArea = document.createElement('textarea');
