@@ -23,6 +23,7 @@ class MusicTinder {
         this.tracks = [];
         this.currentTrackIndex = 0;
         this.hasUserGesture = false;
+        this.isTelegramUser = false;
         
         this.card = null;
         this.isDragging = false;
@@ -74,6 +75,7 @@ class MusicTinder {
             const data = await res.json();
             if (res.ok) {
                 this.token = data.token;
+                this.isTelegramUser = true;
                 localStorage.setItem('token', this.token);
                 this.showWelcomeScreen();
             } else {
@@ -246,7 +248,12 @@ class MusicTinder {
         this.token = null;
         localStorage.removeItem('token');
         this.audio.pause();
-        this.showAuth();
+        
+        if (this.isTelegramUser && window.Telegram && window.Telegram.WebApp) {
+            window.Telegram.WebApp.close();
+        } else {
+            this.showAuth();
+        }
     }
 
     async loadTracks(forceAll = false) {
