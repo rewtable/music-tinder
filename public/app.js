@@ -230,6 +230,8 @@ class MusicTinder {
     }
 
     showAuth() {
+        document.getElementById('auth').style.display = 'block';
+        document.getElementById('auth').classList.add('show-auth');
         document.getElementById('auth').classList.remove('hidden');
         document.getElementById('welcome-screen').classList.add('hidden');
         document.getElementById('main').classList.add('hidden');

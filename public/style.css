@@ -29,6 +29,22 @@ body {
 .auth-container {
     padding: 60px 30px;
     text-align: center;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}
+
+.auth-container.hidden {
+    display: none;
+}
+
+/* Скрываем форму авторизации по умолчанию для всех, пока JS не решит, что показать */
+#auth {
+    display: none;
+}
+
+/* Если JS добавил класс show-auth, показываем (для браузера без токена) */
+#auth.show-auth {
+    display: block;
 }
 
 .auth-container h1 {
@@ -213,7 +229,7 @@ body {
 }
 
 body.tg-app .main-header {
-    padding-top: 60px;
+    padding-top: 100px;
 }
 
 .logo-text {
@@ -230,6 +246,10 @@ body.tg-app .main-header {
     align-items: center;
     height: calc(100vh - 180px);
     padding: 20px;
+}
+
+body.tg-app #card-container {
+    height: calc(100vh - 240px);
 }
 
 .track-card {
