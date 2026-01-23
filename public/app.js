@@ -28,7 +28,7 @@ class MusicTinder {
         this.isDragging = false;
         this.startX = 0;
         this.currentX = 0;
-        this.SWIPE_THRESHOLD = 150;
+        this.SWIPE_THRESHOLD = 100;
 
         this.init();
     }
@@ -42,6 +42,9 @@ class MusicTinder {
         if (window.Telegram && window.Telegram.WebApp) {
             window.Telegram.WebApp.ready();
             window.Telegram.WebApp.expand();
+            if (window.Telegram.WebApp.disableVerticalSwipes) {
+                window.Telegram.WebApp.disableVerticalSwipes();
+            }
         }
 
         this.setupEventListeners();
@@ -147,31 +150,46 @@ class MusicTinder {
 
     setupGestures() {
         const hammer = new window.Hammer(this.card);
-        hammer.get('pan').set({ direction: window.Hammer.DIRECTION_HORIZONTAL, threshold: 10 });
-        hammer.on('panstart', () => {
+        hammer.get('pan').set({ direction: window.Hammer.DIRECTION_HORIZONTAL, threshold: 5 });
+        
+        hammer.on('panstart', (e) => {
             this.isDragging = true;
             this.card.style.transition = 'none';
+            if (e.srcEvent) e.srcEvent.preventDefault();
         });
+
         hammer.on('panmove', (e) => {
             if (!this.isDragging) return;
+            if (e.srcEvent) e.srcEvent.preventDefault();
+            
             this.currentX = e.deltaX;
             const rotation = this.currentX / 20;
             this.card.style.transform = `translateX(${this.currentX}px) rotate(${rotation}deg)`;
-            const opacity = Math.min(Math.abs(this.currentX) / 150, 0.6);
-            if (this.currentX > 0) this.cardOverlay.style.backgroundColor = 'rgba(0, 210, 255, 0.4)';
-            else this.cardOverlay.style.backgroundColor = 'rgba(255, 71, 87, 0.4)';
+            
+            // Настройка прозрачности оверлея (лайк/дизлайк)
+            const opacity = Math.min(Math.abs(this.currentX) / 100, 0.6);
+            if (this.currentX > 0) {
+                this.cardOverlay.style.backgroundColor = 'rgba(0, 210, 255, 0.4)';
+            } else {
+                this.cardOverlay.style.backgroundColor = 'rgba(255, 71, 87, 0.4)';
+            }
             this.cardOverlay.style.opacity = opacity;
         });
-        hammer.on('panend', () => {
+
+        hammer.on('panend', (e) => {
+            if (!this.isDragging) return;
             this.isDragging = false;
+            
             if (Math.abs(this.currentX) > this.SWIPE_THRESHOLD) {
                 const direction = this.currentX > 0 ? 1 : -1;
-                this.card.style.transition = 'transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease';
+                this.card.style.transition = 'transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease';
                 this.card.style.transform = `translateX(${direction * 1000}px) rotate(${direction * 45}deg)`;
                 this.card.style.opacity = '0';
+                
                 if (direction > 0) this.likeTrack();
                 else this.dislikeTrack();
             } else {
+                // Возвращаем карточку в центр, если свайп был коротким
                 this.card.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
                 this.card.style.transform = 'translateX(0) rotate(0)';
                 this.cardOverlay.style.opacity = 0;
