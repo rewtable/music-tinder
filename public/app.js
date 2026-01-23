@@ -44,6 +44,10 @@ class MusicTinder {
             document.body.classList.add('tg-app');
             window.Telegram.WebApp.ready();
             window.Telegram.WebApp.expand();
+            
+            window.Telegram.WebApp.setHeaderColor('secondary_bg_color');
+            window.Telegram.WebApp.setBackgroundColor('secondary_bg_color');
+
             if (window.Telegram.WebApp.disableVerticalSwipes) {
                 window.Telegram.WebApp.disableVerticalSwipes();
             }
@@ -322,7 +326,7 @@ class MusicTinder {
                 this.card.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease';
                 this.card.style.transform = 'translateY(0) scale(1)';
                 this.card.style.opacity = '1';
-            }, 50);
+            }, 50);            
             return;
         }
 
@@ -343,8 +347,15 @@ class MusicTinder {
         }
         this.card.style.boxShadow = '0 25px 50px -12px rgba(0, 0, 0, 0.5)';
         this.currentTrack = this.tracks[this.currentTrackIndex++];
-        document.getElementById('track-name').textContent = this.currentTrack.name;
-        document.getElementById('artist-name').textContent = this.currentTrack.artist_name;
+        
+        const decodeHTMLEntities = (text) => {
+            const textArea = document.createElement('textarea');
+            textArea.innerHTML = text;
+            return textArea.value;
+        };
+
+        document.getElementById('track-name').textContent = decodeHTMLEntities(this.currentTrack.name);
+        document.getElementById('artist-name').textContent = decodeHTMLEntities(this.currentTrack.artist_name);
         document.getElementById('album-image').src = this.currentTrack.image;
 
         setTimeout(() => {

@@ -228,28 +228,22 @@ body {
     text-align: center;
 }
 
+/* Настройка заголовка для Telegram: скрываем его, так как он есть в системной панели */
 body.tg-app .main-header {
-    padding-top: 100px;
-}
-
-.logo-text {
-    font-size: 1.6em;
-    font-weight: 900;
-    letter-spacing: -1px;
-    color: #ffffff;
-    opacity: 0.9;
+    display: none;
 }
 
 #card-container {
     display: flex;
     justify-content: center;
     align-items: center;
-    height: calc(100vh - 180px);
+    height: calc(100vh - 120px); /* Увеличили область, так как нет заголовка */
     padding: 20px;
 }
 
 body.tg-app #card-container {
-    height: calc(100vh - 240px);
+    height: 100vh; /* В Telegram карточка занимает весь экран */
+    padding-top: 20px;
 }
 
 .track-card {

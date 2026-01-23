@@ -6,6 +6,13 @@
     <meta name="color-scheme" content="dark">
     <title>Music Tinder</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+        // Мгновенное определение Telegram для предотвращения мерцания
+        if (window.location.search.includes('tgWebAppData') || window.name.includes('tdesktop')) {
+            document.documentElement.classList.add('tg-app');
+            document.body.classList.add('tg-app');
+        }
+    </script>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
