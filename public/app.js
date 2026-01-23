@@ -247,7 +247,14 @@ class MusicTinder {
     logout() {
         this.token = null;
         localStorage.removeItem('token');
+        
+        // Полная остановка всей музыки
         this.audio.pause();
+        this.audio.src = "";
+        this.nextAudio.pause();
+        this.nextAudio.src = "";
+        this.isPlaying = false;
+        this.updatePlayPauseButton();
         
         if (this.isTelegramUser && window.Telegram && window.Telegram.WebApp) {
             window.Telegram.WebApp.close();
