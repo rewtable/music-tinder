@@ -214,7 +214,7 @@ body {
 
 /* Дополнительный отступ для Telegram Mini App */
 body.tg-app .main-header {
-    padding-top: 60px;
+    padding-top: 180px;
 }
 
 .logo-text {
