@@ -10,12 +10,16 @@ const TelegramBot = require('node-telegram-bot-api');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'music-tinder-secret-key-2026';
-const JAMENDO_CLIENT_ID = process.env.JAMENDO_CLIENT_ID || 'dade2518';
-const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN || '8120213053:AAFLrOZo56VSOT64iHsdbFdgHDWdsdUMYjc';
-const WEBAPP_URL = process.env.WEBAPP_URL || 'https://ваш-домен.up.railway.app';
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
+const JAMENDO_CLIENT_ID = process.env.JAMENDO_CLIENT_ID;
+const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
+const WEBAPP_URL = process.env.WEBAPP_URL || 'http://localhost:3000';
 
-const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
+if (!TELEGRAM_TOKEN) {
+    console.error('ОШИБКА: TELEGRAM_TOKEN не задан в .env файле!');
+}
+
+const bot = new TelegramBot(TELEGRAM_TOKEN || 'dummy_token', { polling: !!TELEGRAM_TOKEN });
 
 let tracksCache = null;
 let lastCacheTime = 0;
