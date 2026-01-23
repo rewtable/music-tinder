@@ -57,7 +57,7 @@ const mainMenuKeyboard = {
 
 bot.onText(/\/start/, (msg) => {
     const chatId = msg.chat.id;
-    bot.sendMessage(chatId, "Добро пожаловать в Music Tinder! 🎧\nНаходи новую музыку простыми свайпами!", mainMenuKeyboard);
+    bot.sendMessage(chatId, "Добро пожаловать в Music Tinder!🎧\nНаходи новую музыку простыми свайпами!\nТы можешь войти в приложение через кнопку внизу экрана или воспользоваться меню)", mainMenuKeyboard);
 });
 
 bot.on('message', (msg) => {
