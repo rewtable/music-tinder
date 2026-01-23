@@ -212,6 +212,11 @@ body {
     text-align: center;
 }
 
+/* Дополнительный отступ для Telegram Mini App */
+body.tg-app .main-header {
+    padding-top: 60px;
+}
+
 .logo-text {
     font-size: 1.6em;
     font-weight: 900;

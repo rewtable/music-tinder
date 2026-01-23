@@ -41,6 +41,7 @@ class MusicTinder {
         this.overlay = document.getElementById('sheet-overlay');
         
         if (window.Telegram && window.Telegram.WebApp) {
+            document.body.classList.add('tg-app');
             window.Telegram.WebApp.ready();
             window.Telegram.WebApp.expand();
             if (window.Telegram.WebApp.disableVerticalSwipes) {
