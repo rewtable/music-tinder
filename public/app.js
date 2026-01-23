@@ -294,7 +294,7 @@ class MusicTinder {
         if (document.getElementById('offline-message')) {
             this.card.innerHTML = `
                 <div id="card-overlay" class="card-overlay"></div>
-                <div class="album-cover"><img id="album-image" src="" alt="Album Cover"></div>
+                <div class="album-cover"><img id="album-image" src="" alt="Album Cover" draggable="false"></div>
                 <div class="track-info"><h2 id="track-name">Track Name</h2><p id="artist-name">Artist Name</p></div>
                 <div class="controls"><button id="play-pause-btn"><svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></button></div>
             `;
