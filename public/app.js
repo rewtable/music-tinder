@@ -28,7 +28,7 @@ class MusicTinder {
         this.isDragging = false;
         this.startX = 0;
         this.currentX = 0;
-        this.SWIPE_THRESHOLD = 225;
+        this.SWIPE_THRESHOLD = 150;
 
         this.init();
     }
