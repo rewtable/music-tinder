@@ -48,7 +48,6 @@ db.serialize(() => {
 const mainMenuKeyboard = {
     reply_markup: {
         keyboard: [
-            [{ text: "🎵 Открыть Music Tinder", web_app: { url: WEBAPP_URL } }], 
             [{ text: "❤️ Мои лайки" }, { text: "📖 Руководство" }],
             [{ text: "🆘 Поддержка" }]
         ],
@@ -78,15 +77,16 @@ bot.on('message', (msg) => {
                 }
                 let response = "🌟 *Твои любимые треки:*\n\n";
                 rows.slice(0, 15).forEach(row => {
-                    response += `• ${row.artist_name} - ${row.track_name}\n`;
+                    const vkUrl = `https://vk.com/audio?q=${encodeURIComponent(row.artist_name + ' ' + row.track_name)}`;
+                    response += `• [${row.artist_name} - ${row.track_name}](${vkUrl})\n`;
                 });
                 if (rows.length > 15) response += `\n...и еще ${rows.length - 15} треков.`;
-                bot.sendMessage(chatId, response, { parse_mode: 'Markdown' });
+                bot.sendMessage(chatId, response, { parse_mode: 'Markdown', disable_web_page_preview: true });
             });
         });
     } else if (text === "📖 Руководство") {
         const guide = "📝 *Руководство пользователя:*\n\n" +
-            "1. Нажми кнопку 'Открыть Music Tinder'.\n" +
+            "1. Запусти приложение через кнопку Mini App в меню.\n" +
             "2. Авторизуйся через Telegram (это произойдет автоматически).\n" +
             "3. Слушай 30-секундные превью треков.\n" +
             "4. *Свайп вправо:* добавить в 'Мне нравится'.\n" +
