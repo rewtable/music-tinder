@@ -352,7 +352,7 @@ class MusicTinder {
                     </div>
                     <div class="track-info">
                         <h2 style="color: #ffffff; font-weight: 800; font-size: 1.6em; margin-bottom: 8px;">Проект в разработке</h2>
-                        <p style="color: #94a3b8; font-size: 0.95em; font-weight: 500; line-height: 1.5;">Треки в офлайн-режиме закончились.<br>Но вы можете прослушать их снова!</p>
+                        <p style="color: #94a3b8; font-size: 0.95em; font-weight: 500; line-height: 1.5;">Подбор треков может работать некорректно.<br>Обновите подбор треков!</p>
                     </div>
                     <div class="controls" style="margin-top: 25px;">
                         <button id="reload-offline-btn" style="width: 70px; height: 70px; background: #ffffff; color: #0f172a; border: none; border-radius: 24px; cursor: pointer; display: flex; justify-content: center; align-items: center; margin: 0 auto; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); transition: all 0.3s cubic-bezier(0.32, 0.72, 0, 1);">
