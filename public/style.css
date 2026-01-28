@@ -6,15 +6,19 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #0f172a; 
+    background: #0f172a;
     color: #ffffff;
     min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    color-scheme: dark; 
+    color-scheme: dark;
     user-select: none;
     -webkit-user-select: none;
+    overflow: hidden;
+    position: fixed;
+    width: 100%;
+    height: 100vh;
 }
 
 #app {

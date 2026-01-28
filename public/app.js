@@ -193,7 +193,8 @@ class MusicTinder {
     setupGestures() {
         const hammer = new window.Hammer(this.card);
         hammer.get('pan').set({ direction: window.Hammer.DIRECTION_HORIZONTAL, threshold: 5 });
-        
+        hammer.on('doubletap', (e) => e.preventDefault());
+
         hammer.on('panstart', (e) => {
             this.isDragging = true;
             this.card.style.transition = 'none';
